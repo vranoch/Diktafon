@@ -2,12 +2,13 @@
 
 **Stav:** PŘIJATO
 **Vytvořeno:** 2026-11-12
-**Změněno:** 2026-12-30
+**Změněno:** 2026-12-31
 **Zdroje:**
 - [PRODUCT_REQUIREMENTS_ARCHITECTURE (zdrojový dokument, 2026-11-12)](../source-materials/source-documents/20261112_PRODUCT_REQUIREMENTS_ARCHITECTURE.md) — FR-TPL-001
 - Upřesnění uživatele v rámci revize, 2026-11-12 (tato konverzace) — šablonu lze zvolit i nadiktováním v nahrávce; rozpoznaný návrh musí jít před zpracováním změnit.
 - [Chat-extract — Výběr šablony nabízel dvě položky se stejným názvem, 2026-12-30](../source-materials/chat-extracts/2026-12-30-duplicitni-nazvy-sablon-ve-vyberu.md)
 - [Chat-extract — Zrušení návrhu vedlo na prázdnou obrazovku, duplicitní šablony obě v1, text v JSON uzávorkách, 2026-12-30](../source-materials/chat-extracts/2026-12-30-zruseni-navrhu-duplicitni-sablony-v1-a-zavorky-v-textu.md)
+- [Chat-extract — Formátování se po prvním pokusu o opravu stále neukazuje v e-mailu, duplicitní šablony stále nabízené, 2026-12-31](../source-materials/chat-extracts/2026-12-31-formatovani-stale-ztracene-a-duplicitni-sablony.md)
 **Priorita:** MUST / MVP
 
 ## Popis
@@ -55,6 +56,20 @@ jednouživatelská, jednozařízeníová aplikace bez souběžných zapisovatel�
 SQL transakce v `TemplateRepositoryImpl.saveNewVersion()` záměrně neřešena jako
 nepřiměřené rozšíření rozsahu této opravy; `ASSUMPTION:` pokud by v budoucnu přibyl další zdroj
 souběžného zápisu (např. synchronizace mezi zařízeními), je potřeba toto přehodnotit.
+
+## Aktualizace 2026-12-31
+
+Uživatel nahlásil, že se při strukturování stále nabízejí 2 shodné šablony — tedy zdánlivě
+beze změny oproti nahlášení z 2026-12-30. Ověřeno: nejde o nový výskyt stejné chyby, ale o
+**starou duplicitu, která v zařízení zůstala z doby před opravou výše**. Oprava (`isSaving`
+guard) brání vzniku **nových** duplicit při dalším ukládání — nijak ale neodstraňuje záznamy,
+které vznikly dřív, než byla nainstalována (ty zůstávají v lokální Room databázi beze změny i
+po instalaci novější verze aplikace, protože aktualizace APK data neresetuje). Jde tedy o
+jednorázový úklid dat, ne o chybu v kódu: duplicitní šablonu je potřeba smazat ručně přes
+„Správa šablon“ (`TemplateListScreen`, dostupná z nastavení) — tam má každá položka vlastní
+ikonu koše; obě duplicitní položky mají stejný název i verzi, takže je od sebe nejde rozeznat
+jinak, než otevřením („upravit“) a porovnáním obsahu polí, případně smazáním té, která
+neobsahuje očekávaná data.
 
 ## Související
 
