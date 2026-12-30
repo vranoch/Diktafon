@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -34,7 +35,16 @@ class ReviewViewModel @Inject constructor(
                 templateRepository.observeApprovedCatalog(),
             ) { document, catalog -> document to catalog }.collect { (document, catalog) ->
                 if (document == null) return@collect
-                val template = catalog.find { it.id == document.templateId }
+                // Katalog nese jen posledni verzi kazde sablony - pokud mezitim vznikla novejsi
+                // verze (napr. pretvorenim poli pri "odvozeni sablony z textu"), muze mit jina
+                // sadu technickych klicu nez verze, kterou byl tento dokument skutecne
+                // zpracovan. Proto se vzdy nejdriv zkusi dohledat presne ta puvodni verze -
+                // teprve kdyz uz neexistuje (smazana), pouzije se alespon posledni dostupna,
+                // jinak by popisky poli spadly na technicky klic (viz FR-TPL-003, aktualizace
+                // 2026-12-31).
+                val template = templateRepository.observeVersions(document.templateId).first()
+                    .find { it.version == document.templateVersion }
+                    ?: catalog.find { it.id == document.templateId }
                 _uiState.update { state ->
                     state.copy(
                         recordingId = document.recordingId,

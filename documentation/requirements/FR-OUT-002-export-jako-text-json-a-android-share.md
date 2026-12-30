@@ -36,6 +36,22 @@ co ho čte. `ASSUMPTION:` jde o klient-závislé chování bez záruky 100% pokr
 e-mailových aplikací — pokud by formátování nepřišlo ani takto, je potřeba zjistit konkrétní
 cílovou aplikaci a ověřit, jak přesně čte sdílený text.
 
+**Dodatek 2026-12-31 (po dalším testu uživatele):** i tato druhá oprava byla otestována a
+formátování se do Gmail klienta stále nepřenáší. Rešerše (viz
+[chat-extract](../source-materials/chat-extracts/2026-12-31-id-pole-misto-nadpisu-a-gmail-formatovani.md))
+potvrzuje, že jde o reálně zdokumentovaný, dlouhodobě nekonzistentní problém — zprávy vývojářů
+o chování Gmailu se `Spanned` textem v `EXTRA_TEXT` si navzájem odporují, jeden zdroj uvádí, že
+„nový Gmail“ má vlastní editor kompozice, který formátovací spany ze sdíleného textu
+nezachovává. Jde tedy o chování konkrétní verze Gmail klienta mimo kontrolu této aplikace —
+Android nenabízí žádný garantovaný mechanismus, jak vynutit formátovaný text do těla e-mailu
+přes `ACTION_SEND` nezávisle na konkrétní e-mailové appce. Stávající řešení zůstává jako
+nejlepší dostupný postup (nejčastěji citovaný funkční vzor, jen s touto konkrétní verzí Gmailu
+evidentně nefunguje). Jediná cesta ke garantovanému přenosu formátování by byl přiložený soubor
+(např. `.html`), který by si příjemce otevřel zvlášť — to by ale změnilo UX (formátovaný text
+by přestal být přímo v těle e-mailu) a vyžadovalo by `FileProvider`; zatím neimplementováno,
+čeká na rozhodnutí uživatele, zda o to stojí (viz
+[FR-OUT-003](FR-OUT-003-export-docx-pdf-nebo-adapter-do-ciloveho-systemu.md), dnes NEXT).
+
 Export syrového strukturovaného JSON (technická reprezentace dat podle schématu šablony) je oproti tomu podstatně méně důležitý — má smysl spíše jako doplňková/technická možnost (ladění, strojové zpracování), ne jako hlavní způsob předání výsledku uživatelem.
 
 ## Akceptační kritéria

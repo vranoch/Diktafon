@@ -32,4 +32,11 @@ class PipelineLookupViewModel @Inject constructor(
         structuredDocumentRepository.observeForRecording(recordingId).map { it.firstOrNull() }
 
     fun approvedCatalog(): Flow<List<Template>> = templateRepository.observeApprovedCatalog()
+
+    // Na rozdil od approvedCatalog() (jen posledni verze kazde sablony) najde presne tu verzi,
+    // kterou byl dokument zpracovan - i kdyz uz mezitim vznikla novejsi verze, nebo kdyz tato
+    // konkretni verze uz neni ta posledni. Pouziva se pri exportu/kontrole, aby se v popiskach
+    // poli zobrazoval spravny Nadpis i u starsich dokumentu (viz FR-TPL-003).
+    fun templateVersion(templateId: Long, version: Int): Flow<Template?> =
+        templateRepository.observeVersions(templateId).map { versions -> versions.find { it.version == version } }
 }

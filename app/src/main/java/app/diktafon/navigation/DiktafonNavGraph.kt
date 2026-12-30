@@ -250,9 +250,14 @@ fun DiktafonNavGraph() {
 
             document?.let { doc ->
                 val recording by lookup.recording(doc.recordingId).collectAsState(initial = null)
-                val template = catalog.find { it.id == doc.templateId } ?: Template(
+                // Katalog nese jen posledni verzi kazde sablony - pokud mezitim vznikla novejsi
+                // verze s jinou sadou technickych klicu, je potreba dohledat presne tu verzi,
+                // kterou byl dokument zpracovan, jinak by popisky poli spadly na technicky klic
+                // (viz FR-TPL-003, aktualizace 2026-12-31).
+                val historicalVersion by lookup.templateVersion(doc.templateId, doc.templateVersion).collectAsState(initial = null)
+                val template = historicalVersion ?: catalog.find { it.id == doc.templateId } ?: Template(
                     id = doc.templateId,
-                    name = "Šablona",
+                    name = "Šablona (smazána)",
                     version = doc.templateVersion,
                     fields = doc.fields.keys.map { TemplateField(it, required = false) },
                     instructions = "",
