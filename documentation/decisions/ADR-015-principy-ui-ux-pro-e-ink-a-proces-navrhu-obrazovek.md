@@ -2,9 +2,10 @@
 
 **Stav:** PŘIJATO
 **Vytvořeno:** 2026-11-14
-**Změněno:** 2026-11-14 (doplněny odkazy z use-case souborů po schválení přepracovaného mockupu)
+**Změněno:** 2026-12-30
 **Zdroje:**
 - [Chat-extract 2026-11-14](../source-materials/chat-extracts/2026-11-14-ux-ui-principy-pro-e-ink.md) — zpětná vazba uživatele, že dosavadní mockup nerespektoval dost důsledně NFR-UX-001/002 a ADR-010, a rozhodnutí o cílovém zařízení, konkrétních číslech a způsobu záznamu UX návrhu.
+- [Chat-extract — Obrazovky nejdou odrolovat na ovládací tlačítka, 2026-12-30](../source-materials/chat-extracts/2026-12-30-obrazovky-nejdou-odrolovat-na-tlacitka.md)
 
 ## Kontext
 
@@ -62,9 +63,23 @@ Varianta (b) je větší architektonická změna struktury repozitáře a nebyla
   zachovat i v administraci kvůli předvídatelnosti.
 - **Žádná akce dostupná jen gestem** (např. swipe-to-delete) bez viditelné ikony/tlačítka —
   platí kvůli perovému i prstovému ovládání.
+- **Celá obrazovka musí jít svisle odrolovat, ne jen její dílčí prvek.** Pokud obrazovka
+  obsahuje prvek, který může obsahem přerůst dostupnou výšku (např. víceřádkové textové pole
+  s přepisem, dlouhý seznam), musí být odrolovatelná celá obrazovka (hlavní `Column` s
+  `verticalScroll`) — jinak se ovládací tlačítka pod takovým prvkem stanou nedosažitelná (viz
+  Aktualizace 2026-12-30).
 
 Tato pravidla doplňují akceptační kritéria [NFR-UX-002](../requirements/NFR-UX-002-e-ink-optimalizace-ui.md)
 (viz jeho aktualizace v rámci tohoto rozhodnutí) a nijak neruší [ADR-010](ADR-010-tri-urovne-pouziti-bezne-rozsirene-administracni.md).
+
+**Aktualizace 2026-12-30:** uživatel nahlásil, že na obrazovce Přepis po delším přepisu nejde
+odrolovat na tlačítka Přijmout/Uložit — šlo odrolovat jen uvnitř samotného textového pole, ne
+celou obrazovku (stejně tak při editaci po skrytí klávesnicového panelu). Příčina: hlavní
+`Column` této obrazovky neměla `Modifier.verticalScroll(...)`, takže dostala od rodiče (zobrazení
+na celou výšku displeje) omezenou výšku, a víceřádkové textové pole uvnitř tak zaplnilo celý
+dostupný prostor i s vlastním vnitřním rolováním, zatímco prvky pod ním (tlačítka) zůstaly mimo
+dosah. Oprava doplněna na obrazovku Přepis a při té příležitosti zkontrolována/doplněna
+systematicky na všech obrazovkách aplikace, kde chyběla (13 z 19 obrazovek).
 
 ### 2. Proces návrhu obrazovek pro novou/měněnou funkci
 

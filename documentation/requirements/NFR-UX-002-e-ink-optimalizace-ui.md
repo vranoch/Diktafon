@@ -2,12 +2,13 @@
 
 **Stav:** PŘIJATO
 **Vytvořeno:** 2026-11-12
-**Změněno:** 2026-11-14
+**Změněno:** 2026-12-30
 **Zdroje:**
 - [PRODUCT_REQUIREMENTS_ARCHITECTURE (zdrojový dokument, 2026-11-12)](../source-materials/source-documents/20261112_PRODUCT_REQUIREMENTS_ARCHITECTURE.md) — NFR-UX-002
 - Upřesnění uživatele v rámci revize, 2026-11-12 (tato konverzace) — zvětšování textu a dostatečně velké/jasné ovládací prvky jsou závazné pro standardní použití, u administrace nejsou nutné.
 - Upřesnění uživatele v rámci revize, 2026-11-12 (tato konverzace) — zpřesněno na tři úrovně použití dle [ADR-010](../decisions/ADR-010-tri-urovne-pouziti-bezne-rozsirene-administracni.md).
 - [Chat-extract 2026-11-14](../source-materials/chat-extracts/2026-11-14-ux-ui-principy-pro-e-ink.md) a [ADR-015](../decisions/ADR-015-principy-ui-ux-pro-e-ink-a-proces-navrhu-obrazovek.md) — doplnění konkrétních měřitelných čísel (dotyková plocha, velikost textu) místo jen kvalitativního popisu.
+- [Chat-extract — Obrazovky nejdou odrolovat na ovládací tlačítka, 2026-12-30](../source-materials/chat-extracts/2026-12-30-obrazovky-nejdou-odrolovat-na-tlacitka.md)
 **Priorita:** MUST
 
 ## Popis
@@ -20,6 +21,7 @@ Konkrétní měřitelné hodnoty (viz [ADR-015](../decisions/ADR-015-principy-ui
 - Základní velikost textu: **min. 16 sp** pro běžné použití, **min. 14 sp** pro sekundární texty, rozšířené a administrační obrazovky; vše ve škálovatelných jednotkách (`sp`), ne pevných `px`/`dp`.
 - Žádná kontinuální animace ani automatické překreslení rychlejší než **1× za sekundu** na obrazovkách běžného použití (žádný živý waveform, žádná pulzující indikace nahrávání — stav se ukazuje staticky).
 - Barva není jediný nosič významu — stav/upozornění vždy nese i ikona a text.
+- Celá obrazovka jde svisle odrolovat, ne jen její dílčí prvek (viz [ADR-015](../decisions/ADR-015-principy-ui-ux-pro-e-ink-a-proces-navrhu-obrazovek.md), aktualizace 2026-12-30).
 
 ## Akceptační kritéria
 
@@ -29,6 +31,7 @@ Konkrétní měřitelné hodnoty (viz [ADR-015](../decisions/ADR-015-principy-ui
 - [ ] Základní text v běžném použití má min. 16 sp, sekundární/rozšířené/administrační texty min. 14 sp.
 - [ ] Žádná obrazovka běžného použití neobsahuje kontinuální animaci ani automatické překreslení rychlejší než 1× za sekundu.
 - [ ] Stav nebo upozornění nikde nespoléhá jen na barvu — vždy je doplněn ikonou a textem.
+- [ ] Žádná obrazovka nemá obsah, který by přerostl výšku displeje bez možnosti odrolovat celou obrazovku (ne jen vnitřek jednoho prvku) na ovládací tlačítka pod ním.
 - [ ] Riziko R-009 — příliš malé/pomalé E Ink UI; mitigace: prototyp na cílovém BOOX, omezení animací, úprava interakcí.
 
 ## Související

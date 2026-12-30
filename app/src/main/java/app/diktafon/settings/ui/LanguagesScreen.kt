@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,7 +37,12 @@ fun LanguagesScreen(
     var newCode by remember { mutableStateOf("") }
     var newName by remember { mutableStateOf("") }
 
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+    ) {
         AppHeader(title = "Jazyky přepisu", onBack = onBack, onHome = onHome)
         Spacer(Modifier.height(8.dp))
         Caption("Jazyky, které se nabízejí k výběru na obrazovce Přepis a jako výchozí jazyk v Administraci.")
