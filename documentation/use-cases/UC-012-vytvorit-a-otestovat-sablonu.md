@@ -7,6 +7,7 @@
 - Doplněno na popud uživatele v rámci revize, 2026-11-13 (tato konverzace) — chyběl use-case pokrývající [FR-TPL-004](../requirements/FR-TPL-004-vytvoreni-a-uprava-sablony-z-prikladu-s-testovanim.md)/[FR-TPL-005](../requirements/FR-TPL-005-export-sdileni-sablon-zalohovani.md) a [ADR-009](../decisions/ADR-009-sablony-vznikaji-z-prikladu-pres-llm-s-iterativnim-testovanim.md).
 - [ADR-015](../decisions/ADR-015-principy-ui-ux-pro-e-ink-a-proces-navrhu-obrazovek.md) — proces návrhu obrazovek, krok 5: sekce Obrazovky a tok se doplňuje po schválení mockupu.
 - [Chat-extract — Načtení vzorového textu ze souboru (TXT, RTF), 2026-12-30](../source-materials/chat-extracts/2026-12-30-nacteni-vzoroveho-textu-ze-souboru.md)
+- [Chat-extract — Výběr šablony nabízel dvě položky se stejným názvem, 2026-12-30](../source-materials/chat-extracts/2026-12-30-duplicitni-nazvy-sablon-ve-vyberu.md)
 
 ## Aktér
 
@@ -23,7 +24,11 @@ Je nakonfigurován LLM provider (viz [UC-007](UC-007-nastavit-externi-api.md)). 
 3. Aplikace pomocí LLM odvodí draft JSON Schema a instrukcí šablony a zobrazí je k náhledu.
 4. Uživatel vyzkouší draft šablony na libovolné existující nahrávce/přepisu.
 5. Zkontroluje výsledek testu; pokud není spokojen, upraví vzorový text/poznámky a zopakuje kroky 3–4.
-6. Až je s výsledkem spokojen, explicitně potvrdí uložení — vznikne nová verze šablony (viz [FR-TPL-002](../requirements/FR-TPL-002-struktura-sablony-id-verze-schema-instrukce.md)).
+6. Až je s výsledkem spokojen, explicitně potvrdí uložení. Edituje-li existující šablonu, zvolí
+   mezi přepsáním stávající verze, uložením jako nové verze téže šablony, nebo (výjimečně)
+   založením zcela samostatné nové šablony; při kolizi zadaného názvu s jinou už existující
+   šablonou aplikace nejdřív zobrazí varování, aby se takhle druhá, oddělená šablona se stejným
+   názvem nezaložila omylem (viz [FR-TPL-002](../requirements/FR-TPL-002-struktura-sablony-id-verze-schema-instrukce.md)).
 7. Volitelně uloženou šablonu zkopíruje/sdílí (copy/paste, Android Share) za účelem zálohy.
 
 ## Alternativní toky

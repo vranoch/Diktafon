@@ -57,6 +57,10 @@ fun TemplateCreationScreen(
     pickedTranscriptLabel: String? = null,
     onRequestPickTranscript: (() -> Unit)? = null,
     existingTemplate: Template? = null,
+    // Nazvy VSECH ostatnich existujicich sablon (bez teto, pokud se edituje) - pouzito jen k
+    // varovani pred nechtenym zalozenim druhe, samostatne sablony se stejnym nazvem (viz
+    // chat-extract 2026-12-30 - snadna zamena "Ulozit jako novou verzi" / "...novou sablonu").
+    existingTemplateNames: List<String> = emptyList(),
     onBack: (() -> Unit)? = null,
     onHome: (() -> Unit)? = null,
     viewModel: TemplateCreationViewModel = hiltViewModel(),
@@ -64,6 +68,10 @@ fun TemplateCreationScreen(
     val state by viewModel.uiState.collectAsState()
     var exampleTextField by remember(state.editingTemplateId) { mutableStateOf(TextFieldValue(state.exampleText)) }
     var showSaveDialog by remember { mutableStateOf(false) }
+    // Nastaveno, kdyz se ma pred ulozenim jeste potvrdit, ze vznikne druha samostatna sablona
+    // se stejnym nazvem jako jina uz existujici - viz isDuplicateName nize.
+    var pendingDuplicateNameConfirm by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val isDuplicateName = existingTemplateNames.any { it.equals(state.draftName.trim(), ignoreCase = true) }
     // Zabranuje opakovanemu otevreni systemoveho pickeru rychlym dvojitym klepnutim, viz
     // stejny vzor u importu nahravky (ImportScreen).
     var isLaunchingFilePicker by remember { mutableStateOf(false) }
@@ -264,6 +272,8 @@ fun TemplateCreationScreen(
                 onClick = {
                     if (state.editingTemplateId != null) {
                         showSaveDialog = true
+                    } else if (isDuplicateName) {
+                        pendingDuplicateNameConfirm = { viewModel.saveAsNewVersion() }
                     } else {
                         // Nova sablona - zadna dvojznacnost mezi "prepsat" a "ulozit jako
                         // novou", takze bez potvrzovaciho dialogu.
@@ -310,8 +320,12 @@ fun TemplateCreationScreen(
                     SecondaryActionButton(
                         text = "Uložit jako novou šablonu",
                         onClick = {
-                            viewModel.saveAsNewTemplate()
                             showSaveDialog = false
+                            if (isDuplicateName) {
+                                pendingDuplicateNameConfirm = { viewModel.saveAsNewTemplate() }
+                            } else {
+                                viewModel.saveAsNewTemplate()
+                            }
                         },
                     )
                 }
@@ -319,6 +333,32 @@ fun TemplateCreationScreen(
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { showSaveDialog = false }) { Text("Zrušit") }
+            },
+        )
+    }
+
+    pendingDuplicateNameConfirm?.let { confirmAction ->
+        AlertDialog(
+            onDismissRequest = { pendingDuplicateNameConfirm = null },
+            title = { Text("Založit další, samostatnou šablonu?") },
+            text = {
+                Text(
+                    "Šablona s názvem „${state.draftName}“ už existuje jako samostatná šablona. " +
+                        "Pokud jste nechtěli založit druhou, oddělenou šablonu se stejným " +
+                        "názvem, zrušte to a buď název změňte, nebo tu stávající otevřete a " +
+                        "upravte ze seznamu šablon.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmAction()
+                    pendingDuplicateNameConfirm = null
+                }) {
+                    Text("Přesto založit další šablonu")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDuplicateNameConfirm = null }) { Text("Zrušit") }
             },
         )
     }

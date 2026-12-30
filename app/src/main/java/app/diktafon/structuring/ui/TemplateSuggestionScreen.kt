@@ -96,7 +96,11 @@ fun TemplateSuggestionScreen(
                         }
                     }
                     Spacer(Modifier.width(12.dp))
-                    Text(template.name, style = MaterialTheme.typography.bodyLarge)
+                    // Verze se zobrazuje vzdy, ne jen pri shode nazvu - dve ruzne sablony
+                    // mohou mit stejny nazev (viz TemplateCreationScreen "Ulozit jako novou
+                    // sablonu" vs. "Ulozit jako novou verzi") a bez cisla verze by byly v tomto
+                    // seznamu k nerozeznani.
+                    Text("${template.name} (v${template.version})", style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }

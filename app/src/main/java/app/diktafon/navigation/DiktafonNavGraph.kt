@@ -321,6 +321,7 @@ fun DiktafonNavGraph() {
                 pickedTranscriptLabel = pickedTranscriptLabel,
                 onRequestPickTranscript = { navController.navigate("templateCreation/$templateId/pickTranscript") },
                 existingTemplate = existingTemplate,
+                existingTemplateNames = catalog.filter { it.id != existingTemplate?.id }.map { it.name },
                 onBack = { navController.popBackStack() },
                 onHome = goHome,
             )
