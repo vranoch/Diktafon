@@ -13,6 +13,7 @@ data class TemplateCreationUiState(
     val isGeneratingDraft: Boolean = false,
     val isLoadingExampleFile: Boolean = false,
     val isTestingDraft: Boolean = false,
+    val isSaving: Boolean = false,
     val testResultFields: Map<String, String?> = emptyMap(),
     val testMissingFields: List<String> = emptyList(),
     val testFormattedPreview: String = "",

@@ -216,6 +216,18 @@ fun DiktafonNavGraph() {
             val vm: ReviewViewModel = hiltViewModel()
             val state by vm.uiState.collectAsState()
 
+            // Tyto efekty musi byt mimo "if (document != null)": schvaleni/zruseni navrhu
+            // samo o sobe smaze/zmeni StructuredDocument, cimz "document" prejde na null driv,
+            // nez tento composable stihne zareagovat na zmenu stavu - kdyby byly uvnitr gate,
+            // cely blok (vcetne efektu) by zmizel z kompozice a navigace by se nikdy nespustila
+            // (prazdna, nereagujici obrazovka).
+            LaunchedEffect(state.isApproved) {
+                if (state.isApproved) navController.navigate("export/$documentId")
+            }
+            LaunchedEffect(state.isDiscarded) {
+                if (state.isDiscarded) navController.popBackStack()
+            }
+
             if (document != null) {
                 ReviewScreen(
                     documentId = documentId,
@@ -224,12 +236,6 @@ fun DiktafonNavGraph() {
                     onHome = goHome,
                     viewModel = vm,
                 )
-                LaunchedEffect(state.isApproved) {
-                    if (state.isApproved) navController.navigate("export/$documentId")
-                }
-                LaunchedEffect(state.isDiscarded) {
-                    if (state.isDiscarded) navController.popBackStack()
-                }
             }
         }
 

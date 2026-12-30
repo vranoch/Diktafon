@@ -18,8 +18,11 @@ import app.diktafon.structuring.domain.TemplateFieldAutoFill
 import app.diktafon.structuring.domain.ValidationOutcome
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -220,6 +223,26 @@ class TemplateCreationViewModelTest {
         assertNotEquals(7L, templateRepository.saved[0].id)
         assertEquals(1, templateRepository.saved[0].version)
         assertEquals(templateRepository.saved[0].id, vm.uiState.value.editingTemplateId)
+    }
+
+    @Test
+    fun `rychle druhe kliknuti na Ulozit pred dokoncenim prvniho ulozeni se ignoruje`() = runTest {
+        // Pouziva StandardTestDispatcher (ne vychozi UnconfinedTestDispatcher), aby druhe
+        // volani doslo drive, nez prvni korutina stihne dobehnout - jen tak jde overit, ze
+        // isSaving guard skutecne zabrani druhemu zapisu, ne ze fake repozitar jednoduse
+        // nema co pretincovat (viz FR-TPL-001, aktualizace 2026-12-30).
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val vm = viewModel(draftResult = TemplateDraftResult.Failure.InvalidOutput)
+        vm.onDraftNameChanged("Zápis z porady")
+        vm.addField()
+
+        vm.saveAsNewVersion()
+        assertTrue(vm.uiState.value.isSaving)
+        vm.saveAsNewVersion()
+        advanceUntilIdle()
+
+        assertEquals(1, templateRepository.saved.size)
+        assertEquals(false, vm.uiState.value.isSaving)
     }
 
     @Test

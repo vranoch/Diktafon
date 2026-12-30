@@ -205,8 +205,9 @@ class TemplateCreationViewModel @Inject constructor(
         val state = _uiState.value
         val templateId = state.editingTemplateId ?: return
         val version = state.editingTemplateVersion ?: return
-        if (state.draftFields.isEmpty() || state.draftName.isBlank()) return
+        if (state.draftFields.isEmpty() || state.draftName.isBlank() || state.isSaving) return
 
+        _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val saved = templateRepository.overwriteVersion(
                 templateId = templateId,
@@ -216,7 +217,7 @@ class TemplateCreationViewModel @Inject constructor(
                 instructions = state.draftInstructions,
                 exampleText = state.exampleText,
             )
-            _uiState.update { it.copy(savedTemplateId = saved.id, savedVersion = saved.version) }
+            _uiState.update { it.copy(isSaving = false, savedTemplateId = saved.id, savedVersion = saved.version) }
         }
     }
 
@@ -224,8 +225,9 @@ class TemplateCreationViewModel @Inject constructor(
     // je null), jde o uplne novou sablonu a zadna dvojznacnost tedy nehrozi.
     fun saveAsNewVersion() {
         val state = _uiState.value
-        if (state.draftFields.isEmpty() || state.draftName.isBlank()) return
+        if (state.draftFields.isEmpty() || state.draftName.isBlank() || state.isSaving) return
 
+        _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val saved = templateRepository.saveNewVersion(
                 templateId = state.editingTemplateId,
@@ -236,7 +238,12 @@ class TemplateCreationViewModel @Inject constructor(
                 createdAtMillis = clock.nowMillis(),
             )
             _uiState.update {
-                it.copy(editingTemplateVersion = saved.version, savedTemplateId = saved.id, savedVersion = saved.version)
+                it.copy(
+                    isSaving = false,
+                    editingTemplateVersion = saved.version,
+                    savedTemplateId = saved.id,
+                    savedVersion = saved.version,
+                )
             }
         }
     }
@@ -245,8 +252,9 @@ class TemplateCreationViewModel @Inject constructor(
     // existujici sablony zvoli "Ulozit jako novou" misto "Prepsat".
     fun saveAsNewTemplate() {
         val state = _uiState.value
-        if (state.draftFields.isEmpty() || state.draftName.isBlank()) return
+        if (state.draftFields.isEmpty() || state.draftName.isBlank() || state.isSaving) return
 
+        _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val saved = templateRepository.saveNewVersion(
                 templateId = null,
@@ -258,6 +266,7 @@ class TemplateCreationViewModel @Inject constructor(
             )
             _uiState.update {
                 it.copy(
+                    isSaving = false,
                     editingTemplateId = saved.id,
                     editingTemplateVersion = saved.version,
                     savedTemplateId = saved.id,

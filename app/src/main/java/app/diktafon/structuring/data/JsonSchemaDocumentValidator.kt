@@ -5,6 +5,8 @@ import app.diktafon.structuring.domain.Template
 import app.diktafon.structuring.domain.ValidationOutcome
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -26,8 +28,12 @@ class JsonSchemaDocumentValidator @Inject constructor() : StructuredDocumentVali
             val element = jsonObject[field.key]
             val text = when {
                 element == null || element is JsonNull -> null
+                // Model mel vratit prostou hodnotu, ale obcas vrati vnorene pole/objekt (napr. u
+                // poli jako "ucastnici" se misto "Jan, Petr" rozhodne vratit seznam) - misto
+                // syrove JSON syntaxe (slozene/hranate zavorky, uvozovky) se vypisi jen skutecne
+                // hodnoty, spojene carkou.
                 element is JsonPrimitive -> element.contentOrNull
-                else -> element.toString()
+                else -> flattenJsonToText(element).ifBlank { null }
             }
             fields[field.key] = text
             if (field.required && text.isNullOrBlank()) {
@@ -37,4 +43,11 @@ class JsonSchemaDocumentValidator @Inject constructor() : StructuredDocumentVali
 
         return ValidationOutcome.Valid(fields = fields, missingRequiredFields = missing)
     }
+}
+
+private fun flattenJsonToText(element: JsonElement): String = when (element) {
+    is JsonNull -> ""
+    is JsonArray -> element.joinToString(", ") { flattenJsonToText(it) }
+    is JsonObject -> element.values.joinToString(", ") { flattenJsonToText(it) }
+    is JsonPrimitive -> element.contentOrNull.orEmpty()
 }

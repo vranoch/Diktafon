@@ -269,6 +269,7 @@ fun TemplateCreationScreen(
             Spacer(Modifier.height(16.dp))
             PrimaryActionButton(
                 text = "Uložit",
+                enabled = !state.isSaving,
                 onClick = {
                     if (state.editingTemplateId != null) {
                         showSaveDialog = true
@@ -303,6 +304,7 @@ fun TemplateCreationScreen(
                     Spacer(Modifier.height(12.dp))
                     PrimaryActionButton(
                         text = "Přepsat stávající verzi (v${state.editingTemplateVersion})",
+                        enabled = !state.isSaving,
                         onClick = {
                             viewModel.overwriteExistingVersion()
                             showSaveDialog = false
@@ -311,6 +313,7 @@ fun TemplateCreationScreen(
                     Spacer(Modifier.height(8.dp))
                     SecondaryActionButton(
                         text = "Uložit jako novou verzi",
+                        enabled = !state.isSaving,
                         onClick = {
                             viewModel.saveAsNewVersion()
                             showSaveDialog = false
@@ -319,6 +322,7 @@ fun TemplateCreationScreen(
                     Spacer(Modifier.height(8.dp))
                     SecondaryActionButton(
                         text = "Uložit jako novou šablonu",
+                        enabled = !state.isSaving,
                         onClick = {
                             showSaveDialog = false
                             if (isDuplicateName) {

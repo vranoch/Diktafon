@@ -61,4 +61,41 @@ class JsonSchemaDocumentValidatorTest {
 
         assertEquals(ValidationOutcome.InvalidJson, outcome)
     }
+
+    @Test
+    fun `pole vracene jako JSON seznam se spoji carkou bez hranatych zavorek a uvozovek`() {
+        val outcome = validator.validate(
+            """{"datum":"2026-11-13","ucastnici":["Jan","Petr"],"poznamka":"OK"}""",
+            template,
+        )
+
+        assertTrue(outcome is ValidationOutcome.Valid)
+        outcome as ValidationOutcome.Valid
+        assertEquals("Jan, Petr", outcome.fields["ucastnici"])
+    }
+
+    @Test
+    fun `pole vracene jako vnoreny JSON objekt se zplosti na hodnoty bez slozenych zavorek`() {
+        val outcome = validator.validate(
+            """{"datum":"2026-11-13","ucastnici":"Jan","poznamka":{"interni":"ano","verejna":"ne"}}""",
+            template,
+        )
+
+        assertTrue(outcome is ValidationOutcome.Valid)
+        outcome as ValidationOutcome.Valid
+        assertEquals("ano, ne", outcome.fields["poznamka"])
+    }
+
+    @Test
+    fun `prazdny JSON seznam se bere jako chybejici hodnota`() {
+        val outcome = validator.validate(
+            """{"datum":"2026-11-13","ucastnici":[],"poznamka":"OK"}""",
+            template,
+        )
+
+        assertTrue(outcome is ValidationOutcome.Valid)
+        outcome as ValidationOutcome.Valid
+        assertEquals(null, outcome.fields["ucastnici"])
+        assertEquals(listOf("ucastnici"), outcome.missingRequiredFields)
+    }
 }
