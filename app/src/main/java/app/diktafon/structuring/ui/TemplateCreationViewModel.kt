@@ -1,10 +1,12 @@
 package app.diktafon.structuring.ui
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.diktafon.export.domain.DocumentFormatter
 import app.diktafon.recording.domain.Clock
 import app.diktafon.structuring.domain.DocumentProcessor
+import app.diktafon.structuring.domain.ExampleFileSourceFactory
 import app.diktafon.structuring.domain.StructuredDocument
 import app.diktafon.structuring.domain.StructuredDocumentValidator
 import app.diktafon.structuring.domain.StructuringRequest
@@ -13,6 +15,8 @@ import app.diktafon.structuring.domain.Template
 import app.diktafon.structuring.domain.TemplateDraftGenerator
 import app.diktafon.structuring.domain.TemplateDraftRequest
 import app.diktafon.structuring.domain.TemplateDraftResult
+import app.diktafon.structuring.domain.TemplateExampleFileOutcome
+import app.diktafon.structuring.domain.TemplateExampleFileReader
 import app.diktafon.structuring.domain.TemplateField
 import app.diktafon.structuring.domain.TemplateFieldAutoFill
 import app.diktafon.structuring.domain.TemplateRepository
@@ -34,6 +38,8 @@ class TemplateCreationViewModel @Inject constructor(
     private val templateRepository: TemplateRepository,
     private val documentFormatter: DocumentFormatter,
     private val clock: Clock,
+    private val exampleFileSourceFactory: ExampleFileSourceFactory,
+    private val exampleFileReader: TemplateExampleFileReader,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TemplateCreationUiState())
@@ -41,6 +47,34 @@ class TemplateCreationViewModel @Inject constructor(
 
     fun onExampleTextChanged(text: String) {
         _uiState.update { it.copy(exampleText = text) }
+    }
+
+    // Nacte vzorovy text ze souboru (TXT/RTF) misto rucniho psani - viz FR-TPL-004. Nahrazuje
+    // cely dosavadni obsah pole vzoroveho textu; RTF se prevede na nase MarkdownLite znacky
+    // (tucne/kurziva), ostatni formatovani RTF se ignoruje.
+    fun onExampleFileSelected(uri: Uri) {
+        _uiState.update { it.copy(isLoadingExampleFile = true, errorMessage = null) }
+        viewModelScope.launch {
+            val outcome = exampleFileReader.read(exampleFileSourceFactory.fromUri(uri))
+            _uiState.update {
+                when (outcome) {
+                    is TemplateExampleFileOutcome.Success ->
+                        it.copy(exampleText = outcome.text, isLoadingExampleFile = false, errorMessage = null)
+                    TemplateExampleFileOutcome.UnsupportedFormat -> it.copy(
+                        isLoadingExampleFile = false,
+                        errorMessage = "Nepodporovaný formát souboru (podporováno: TXT, RTF).",
+                    )
+                    TemplateExampleFileOutcome.TooLarge ->
+                        it.copy(isLoadingExampleFile = false, errorMessage = "Soubor je příliš velký.")
+                    is TemplateExampleFileOutcome.ReadError ->
+                        it.copy(isLoadingExampleFile = false, errorMessage = "Soubor se nepodařilo přečíst.")
+                }
+            }
+        }
+    }
+
+    fun onExampleFilePickerCancelled() {
+        _uiState.update { it.copy(isLoadingExampleFile = false) }
     }
 
     fun onFieldNotesChanged(notes: String) {

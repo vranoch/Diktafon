@@ -11,6 +11,7 @@ data class TemplateCreationUiState(
     val draftFields: List<TemplateField> = emptyList(),
     val draftInstructions: String = "",
     val isGeneratingDraft: Boolean = false,
+    val isLoadingExampleFile: Boolean = false,
     val isTestingDraft: Boolean = false,
     val testResultFields: Map<String, String?> = emptyMap(),
     val testMissingFields: List<String> = emptyList(),

@@ -1,14 +1,18 @@
 package app.diktafon.structuring.ui
 
+import android.net.Uri
 import app.diktafon.export.data.MarkdownDocumentFormatter
 import app.diktafon.recording.FakeClock
 import app.diktafon.structuring.FakeDocumentProcessor
+import app.diktafon.structuring.FakeExampleFileSourceFactory
 import app.diktafon.structuring.FakeStructuredDocumentValidator
 import app.diktafon.structuring.FakeTemplateDraftGenerator
+import app.diktafon.structuring.FakeTemplateExampleFileReader
 import app.diktafon.structuring.FakeTemplateRepository
 import app.diktafon.structuring.domain.StructuringResult
 import app.diktafon.structuring.domain.Template
 import app.diktafon.structuring.domain.TemplateDraftResult
+import app.diktafon.structuring.domain.TemplateExampleFileOutcome
 import app.diktafon.structuring.domain.TemplateField
 import app.diktafon.structuring.domain.TemplateFieldAutoFill
 import app.diktafon.structuring.domain.ValidationOutcome
@@ -21,11 +25,15 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
 class TemplateCreationViewModelTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
@@ -46,6 +54,7 @@ class TemplateCreationViewModelTest {
         draftResult: TemplateDraftResult,
         structuringResult: StructuringResult = StructuringResult.Success("{}"),
         validationOutcome: ValidationOutcome = ValidationOutcome.Valid(emptyMap(), emptyList()),
+        exampleFileOutcome: TemplateExampleFileOutcome = TemplateExampleFileOutcome.Success(""),
     ) = TemplateCreationViewModel(
         draftGenerator = FakeTemplateDraftGenerator(draftResult),
         documentProcessor = FakeDocumentProcessor(structuringResult),
@@ -53,6 +62,8 @@ class TemplateCreationViewModelTest {
         templateRepository = templateRepository,
         documentFormatter = MarkdownDocumentFormatter(),
         clock = FakeClock(1_000_000),
+        exampleFileSourceFactory = FakeExampleFileSourceFactory(),
+        exampleFileReader = FakeTemplateExampleFileReader(exampleFileOutcome),
     )
 
     @Test
@@ -285,5 +296,44 @@ class TemplateCreationViewModelTest {
         vm.onInstructionsChanged("Nové instrukce pro LLM")
 
         assertEquals("Nové instrukce pro LLM", vm.uiState.value.draftInstructions)
+    }
+
+    @Test
+    fun `uspesne nacteni souboru nahradi vzorovy text`() {
+        val vm = viewModel(
+            draftResult = TemplateDraftResult.Failure.InvalidOutput,
+            exampleFileOutcome = TemplateExampleFileOutcome.Success("Datum: **2026-11-13**"),
+        )
+
+        vm.onExampleFileSelected(Uri.EMPTY)
+
+        val state = vm.uiState.value
+        assertEquals("Datum: **2026-11-13**", state.exampleText)
+        assertEquals(false, state.isLoadingExampleFile)
+        assertNull(state.errorMessage)
+    }
+
+    @Test
+    fun `nepodporovany format souboru nastavi chybu a nemeni vzorovy text`() {
+        val vm = viewModel(
+            draftResult = TemplateDraftResult.Failure.InvalidOutput,
+            exampleFileOutcome = TemplateExampleFileOutcome.UnsupportedFormat,
+        )
+        vm.onExampleTextChanged("Puvodni text")
+
+        vm.onExampleFileSelected(Uri.EMPTY)
+
+        val state = vm.uiState.value
+        assertEquals("Puvodni text", state.exampleText)
+        assertNotNull(state.errorMessage)
+    }
+
+    @Test
+    fun `zruseni vyberu souboru vypne indikator nacitani`() {
+        val vm = viewModel(draftResult = TemplateDraftResult.Failure.InvalidOutput)
+
+        vm.onExampleFilePickerCancelled()
+
+        assertEquals(false, vm.uiState.value.isLoadingExampleFile)
     }
 }

@@ -1,6 +1,9 @@
 package app.diktafon.structuring
 
+import android.net.Uri
 import app.diktafon.structuring.domain.DocumentProcessor
+import app.diktafon.structuring.domain.ExampleFileSource
+import app.diktafon.structuring.domain.ExampleFileSourceFactory
 import app.diktafon.structuring.domain.StructuredDocument
 import app.diktafon.structuring.domain.StructuredDocumentRepository
 import app.diktafon.structuring.domain.StructuredDocumentValidator
@@ -10,11 +13,15 @@ import app.diktafon.structuring.domain.Template
 import app.diktafon.structuring.domain.TemplateDraftGenerator
 import app.diktafon.structuring.domain.TemplateDraftRequest
 import app.diktafon.structuring.domain.TemplateDraftResult
+import app.diktafon.structuring.domain.TemplateExampleFileOutcome
+import app.diktafon.structuring.domain.TemplateExampleFileReader
 import app.diktafon.structuring.domain.TemplateField
 import app.diktafon.structuring.domain.TemplateRepository
 import app.diktafon.structuring.domain.ValidationOutcome
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.io.ByteArrayInputStream
+import java.io.InputStream
 
 class FakeDocumentProcessor(private val result: StructuringResult) : DocumentProcessor {
     override suspend fun structure(request: StructuringRequest): StructuringResult = result
@@ -64,6 +71,26 @@ class FakeStructuredDocumentRepository : StructuredDocumentRepository {
 
 class FakeTemplateDraftGenerator(private val result: TemplateDraftResult) : TemplateDraftGenerator {
     override suspend fun generateDraft(request: TemplateDraftRequest): TemplateDraftResult = result
+}
+
+class FakeExampleFileSource(
+    override val fileName: String? = null,
+    private val bytes: ByteArray = ByteArray(0),
+) : ExampleFileSource {
+    override fun openInputStream(): InputStream = ByteArrayInputStream(bytes)
+}
+
+class FakeExampleFileSourceFactory(private val source: ExampleFileSource = FakeExampleFileSource()) : ExampleFileSourceFactory {
+    var lastUri: Uri? = null
+
+    override fun fromUri(uri: Uri): ExampleFileSource {
+        lastUri = uri
+        return source
+    }
+}
+
+class FakeTemplateExampleFileReader(private val outcome: TemplateExampleFileOutcome) : TemplateExampleFileReader {
+    override fun read(source: ExampleFileSource): TemplateExampleFileOutcome = outcome
 }
 
 class FakeTemplateRepository : TemplateRepository {

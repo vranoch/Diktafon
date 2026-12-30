@@ -1,5 +1,7 @@
 package app.diktafon.structuring.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -62,9 +64,25 @@ fun TemplateCreationScreen(
     val state by viewModel.uiState.collectAsState()
     var exampleTextField by remember(state.editingTemplateId) { mutableStateOf(TextFieldValue(state.exampleText)) }
     var showSaveDialog by remember { mutableStateOf(false) }
+    // Zabranuje opakovanemu otevreni systemoveho pickeru rychlym dvojitym klepnutim, viz
+    // stejny vzor u importu nahravky (ImportScreen).
+    var isLaunchingFilePicker by remember { mutableStateOf(false) }
+
+    val pickExampleFile = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        isLaunchingFilePicker = false
+        if (uri != null) viewModel.onExampleFileSelected(uri) else viewModel.onExampleFilePickerCancelled()
+    }
 
     LaunchedEffect(existingTemplate?.id) {
         existingTemplate?.let { viewModel.loadExisting(it) }
+    }
+    // Promitne zmenu vzoroveho textu, ktera neprisla z psani primo v tomto poli (tj. z nacteni
+    // souboru) - pri normalnim psani uz je state.exampleText totozny s exampleTextField.text
+    // (viz onValueChange nize), takze se tu nic dalsiho nestane.
+    LaunchedEffect(state.exampleText) {
+        if (state.exampleText != exampleTextField.text) {
+            exampleTextField = TextFieldValue(state.exampleText)
+        }
     }
 
     Column(
@@ -104,6 +122,19 @@ fun TemplateCreationScreen(
                     viewModel.onExampleTextChanged(exampleTextField.text)
                 },
             )
+        }
+        Spacer(Modifier.height(6.dp))
+        SecondaryActionButton(
+            text = "Načíst ze souboru (TXT, RTF)",
+            enabled = !isLaunchingFilePicker && !state.isLoadingExampleFile,
+            onClick = {
+                isLaunchingFilePicker = true
+                pickExampleFile.launch("*/*")
+            },
+        )
+        if (state.isLoadingExampleFile) {
+            Spacer(Modifier.height(6.dp))
+            StatusBadge(text = "Načítám soubor…", glyph = "…", containerColor = DiktafonAccentContainer, contentColor = DiktafonAccentContainerOn)
         }
         Spacer(Modifier.height(4.dp))
         OutlinedTextField(

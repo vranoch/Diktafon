@@ -2,10 +2,11 @@
 
 **Stav:** PŘIJATO
 **Vytvořeno:** 2026-11-13
-**Změněno:** 2026-11-14
+**Změněno:** 2026-12-30
 **Zdroje:**
 - Doplněno na popud uživatele v rámci revize, 2026-11-13 (tato konverzace) — chyběl use-case pokrývající [FR-TPL-004](../requirements/FR-TPL-004-vytvoreni-a-uprava-sablony-z-prikladu-s-testovanim.md)/[FR-TPL-005](../requirements/FR-TPL-005-export-sdileni-sablon-zalohovani.md) a [ADR-009](../decisions/ADR-009-sablony-vznikaji-z-prikladu-pres-llm-s-iterativnim-testovanim.md).
 - [ADR-015](../decisions/ADR-015-principy-ui-ux-pro-e-ink-a-proces-navrhu-obrazovek.md) — proces návrhu obrazovek, krok 5: sekce Obrazovky a tok se doplňuje po schválení mockupu.
+- [Chat-extract — Načtení vzorového textu ze souboru (TXT, RTF), 2026-12-30](../source-materials/chat-extracts/2026-12-30-nacteni-vzoroveho-textu-ze-souboru.md)
 
 ## Aktér
 
@@ -18,7 +19,7 @@ Je nakonfigurován LLM provider (viz [UC-007](UC-007-nastavit-externi-api.md)). 
 ## Hlavní tok
 
 1. Uživatel otevře správu šablon (administrační použití, znatelně oddělené od běžného a rozšířeného použití).
-2. Zadá nebo upraví vzorový text výsledného dokumentu, volitelně doplněný poznámkami k proměnným polím.
+2. Zadá nebo upraví vzorový text výsledného dokumentu (ručně, nebo načtením z připraveného TXT/RTF souboru — u RTF se přebírá tučné a kurzíva, ostatní formátování se ignoruje), volitelně doplněný poznámkami k proměnným polím.
 3. Aplikace pomocí LLM odvodí draft JSON Schema a instrukcí šablony a zobrazí je k náhledu.
 4. Uživatel vyzkouší draft šablony na libovolné existující nahrávce/přepisu.
 5. Zkontroluje výsledek testu; pokud není spokojen, upraví vzorový text/poznámky a zopakuje kroky 3–4.
