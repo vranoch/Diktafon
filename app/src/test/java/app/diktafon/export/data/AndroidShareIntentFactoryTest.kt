@@ -52,4 +52,23 @@ class AndroidShareIntentFactoryTest {
 
         assertTrue(!inner.hasExtra(Intent.EXTRA_SUBJECT))
     }
+
+    @Test
+    fun `html obsah se vlozi do EXTRA_HTML_TEXT vedle prosteho EXTRA_TEXT`() {
+        val chooserIntent = factory.createShareTextIntent("obsah", htmlContent = "<b>obsah</b>")
+
+        val inner = chooserIntent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+
+        assertEquals("obsah", inner.getStringExtra(Intent.EXTRA_TEXT))
+        assertEquals("<b>obsah</b>", inner.getStringExtra(Intent.EXTRA_HTML_TEXT))
+    }
+
+    @Test
+    fun `bez html obsahu se EXTRA_HTML_TEXT nevklada`() {
+        val chooserIntent = factory.createShareTextIntent("obsah")
+
+        val inner = chooserIntent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+
+        assertTrue(!inner.hasExtra(Intent.EXTRA_HTML_TEXT))
+    }
 }

@@ -21,12 +21,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.diktafon.export.data.ShareIntentFactory
+import app.diktafon.export.data.markdownLiteToHtml
+import app.diktafon.export.data.markdownLiteToPlainText
 import app.diktafon.recording.domain.formatRecordingDateTime
 import app.diktafon.structuring.domain.StructuredDocument
 import app.diktafon.structuring.domain.Template
@@ -51,6 +54,10 @@ fun ExportScreen(
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val emailSubject = "${template.name} – ${formatRecordingDateTime(recordingCreatedAtMillis)}"
+    // Odesilany/kopirovany obsah: HTML pro appky, ktere ho umi zobrazit (vetsina e-mailovych
+    // klientu), prosty text jako cisty (bez MarkdownLite znacek) fallback pro ty, co neumi.
+    val plainTextForSharing = remember(state.formattedText) { markdownLiteToPlainText(state.formattedText) }
+    val htmlForSharing = remember(state.formattedText) { markdownLiteToHtml(state.formattedText) }
 
     LaunchedEffect(document.id) {
         viewModel.prepareExport(document, template)
@@ -87,7 +94,8 @@ fun ExportScreen(
             text = "Odeslat e-mailem",
             onClick = {
                 val intent = shareIntentFactory.createShareTextIntent(
-                    content = state.formattedText,
+                    content = plainTextForSharing,
+                    htmlContent = htmlForSharing,
                     recipientEmails = state.selectedRecipientEmails.toList(),
                     subject = emailSubject,
                 )
@@ -100,18 +108,22 @@ fun ExportScreen(
         Spacer(Modifier.height(8.dp))
         SecondaryActionButton(text = "Sdílet / exportovat do jiné aplikace", onClick = {
             val intent = shareIntentFactory.createShareTextIntent(
-                content = state.formattedText,
+                content = plainTextForSharing,
+                htmlContent = htmlForSharing,
                 recipientEmails = emptyList(),
                 subject = emailSubject,
             )
             context.startActivity(intent)
         })
         Spacer(Modifier.height(10.dp))
-        SecondaryActionButton(text = "Kopírovat do schránky", onClick = { copyToClipboard(context, state.formattedText) })
+        SecondaryActionButton(
+            text = "Kopírovat do schránky",
+            onClick = { copyToClipboard(context, plainTextForSharing, htmlForSharing) },
+        )
     }
 }
 
-private fun copyToClipboard(context: Context, text: String) {
+private fun copyToClipboard(context: Context, plainText: String, htmlText: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    clipboard.setPrimaryClip(ClipData.newPlainText("Diktafon", text))
+    clipboard.setPrimaryClip(ClipData.newHtmlText("Diktafon", plainText, htmlText))
 }
